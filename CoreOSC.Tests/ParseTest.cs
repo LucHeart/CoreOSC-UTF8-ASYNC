@@ -11,7 +11,7 @@ public class ParseTest
         var bytes = msg.GetBytes();
 
         var msg2 = OscMessage.ParseMessage(bytes);
-        await Verify(msg2);
+        await TestUtils.AssertMessage(msg2, "/test/1", val);
     }
 
     [Test]
@@ -23,8 +23,7 @@ public class ParseTest
         var bytes = msg.GetBytes();
 
         var msg2 = OscMessage.ParseMessage(bytes);
-        msg2.Arguments[0] = blob;
-        await Verify(msg2);
+        await TestUtils.AssertMessage(msg2, "/test/1", blob);
     }
 
     [Test]
@@ -37,7 +36,9 @@ public class ParseTest
         var bytes = msg.GetBytes();
 
         var msg2 = OscMessage.ParseMessage(bytes);
-        await Verify(msg2);
+        await TestUtils.AssertMessage(msg2, "/test/1", new TimeTag(9484228971521376255));
+        await Assert.That(tag.Seconds).IsEqualTo(2208219136.514141).Within(0.000001);
+        await Assert.That(tag.Fraction).IsEqualTo(1.0);
     }
 
     [Test]
@@ -49,7 +50,7 @@ public class ParseTest
 
         var msg2 = OscMessage.ParseMessage(bytes);
 
-        await Verify(msg2);
+        await TestUtils.AssertMessage(msg2, "/test/1", num);
     }
 
     [Test]
@@ -61,7 +62,7 @@ public class ParseTest
 
         var msg2 = OscMessage.ParseMessage(bytes);
 
-        await Verify(msg2);
+        await TestUtils.AssertMessage(msg2, "/test/1", 9999, new object?[] { 23, true, "hello world" }, 24.24f);
     }
 
     [Test]
@@ -72,7 +73,7 @@ public class ParseTest
 
         var msg2 = OscMessage.ParseMessage(bytes);
 
-        await Verify(msg2);
+        await TestUtils.AssertMessage(msg2, "", 9999, 24.24f);
     }
 
     [Test]
@@ -95,6 +96,6 @@ public class ParseTest
 
         var msg2 = OscMessage.ParseMessage(bytes);
 
-        await Verify(msg2);
+        await TestUtils.AssertMessage(msg2, "/test/strings", "", "1", "12", "123", "1234", "12345", "1234", "123", "12", "1", "");
     }
 }

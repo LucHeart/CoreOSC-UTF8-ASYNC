@@ -143,7 +143,7 @@ public sealed class OscMessage : IOscPacket
         var offset = 0;
 
         // Write address
-        Encoding.ASCII.GetBytes(Address.AsSpan(), span[offset..]);
+        Encoding.UTF8.GetBytes(Address.AsSpan(), span[offset..]);
         offset += addressLen;
 
         // Write type string
@@ -263,10 +263,6 @@ public sealed class OscMessage : IOscPacket
 
         // Get address
         var address = OscPacketUtils.GetAddress(msgReadOnlySpan, out var index);
-        
-        if (index % 4 != 0)
-            throw new Exception(
-                "Misaligned OSC Packet data. Address string is not padded correctly and does not align to 4 byte interval");
 
         // Get type tags
         var types = OscPacketUtils.GetTypes(msgReadOnlySpan, index);

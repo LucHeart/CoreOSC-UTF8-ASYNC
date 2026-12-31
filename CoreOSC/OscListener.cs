@@ -55,11 +55,7 @@ public class OscListener : IDisposable, IOscListener
             if (MessageQueue.Count > 0)
                 return MessageQueue.Dequeue();
             
-#if !NETSTANDARD
-            var receiveResult = await UdpClient.ReceiveAsync(ct);
-#else
-            var receiveResult = await UdpClient.ReceiveAsync();
-#endif
+            var receiveResult = await ReceiveAsync(ct);
 
             if (!OscBundle.IsBundle(receiveResult.Buffer))
                 return OscMessage.ParseMessage(receiveResult.Buffer);
@@ -72,11 +68,7 @@ public class OscListener : IDisposable, IOscListener
         }
         else
         {
-#if !NETSTANDARD
-            var receiveResult = await UdpClient.ReceiveAsync(ct);
-#else
-            var receiveResult = await UdpClient.ReceiveAsync();
-#endif
+            var receiveResult = await ReceiveAsync(ct);
             return OscMessage.ParseMessage(receiveResult.Buffer);
         }
     }
@@ -84,35 +76,66 @@ public class OscListener : IDisposable, IOscListener
     /// <inheritdoc />
     public async Task<(OscMessage Message, IPEndPoint EndPoint)> ReceiveMessageExAsync(CancellationToken ct = default)
     {
-#if !NETSTANDARD
-        var receiveResult = await UdpClient.ReceiveAsync(ct);
-#else
-        var receiveResult = await UdpClient.ReceiveAsync();
-#endif
+        var receiveResult = await ReceiveAsync(ct);
         return (OscMessage.ParseMessage(receiveResult.Buffer), receiveResult.RemoteEndPoint);
     }
 
     /// <inheritdoc />
     public async Task<OscBundle> ReceiveBundleAsync(CancellationToken ct = default)
     {
-#if !NETSTANDARD
-        var receiveResult = await UdpClient.ReceiveAsync(ct);
-#else
-        var receiveResult = await UdpClient.ReceiveAsync();
-#endif
+        var receiveResult = await ReceiveAsync(ct);
         return OscBundle.ParseBundle(receiveResult.Buffer);
     }
 
     /// <inheritdoc />
     public async Task<(OscBundle Bundle, IPEndPoint EndPoint)> ReceiveBundleExAsync(CancellationToken ct = default)
     {
-#if !NETSTANDARD
-        var receiveResult = await UdpClient.ReceiveAsync(ct);
-#else
-        var receiveResult = await UdpClient.ReceiveAsync();
-#endif
+        var receiveResult = await ReceiveAsync(ct);
         return (OscBundle.ParseBundle(receiveResult.Buffer), receiveResult.RemoteEndPoint);
     }
+
+#if !NETSTANDARD
+    private ValueTask<UdpReceiveResult> ReceiveAsync(CancellationToken ct) => UdpClient.ReceiveAsync(ct);
+#else
+    // .NET Standard can't cancel a receive. One that was given up on keeps running and takes the next packet,
+    // so it is kept for the next call, otherwise that packet would be lost.
+    private Task<UdpReceiveResult>? _pendingReceive;
+
+    // UdpClient uses the same buffer for every receive there, so there can only be one at a time
+    private readonly SemaphoreSlim _receiveLock = new(1, 1);
+
+    private async Task<UdpReceiveResult> ReceiveAsync(CancellationToken ct)
+    {
+        await _receiveLock.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            var receive = _pendingReceive ??= StartReceive();
+
+            var canceled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using (ct.Register(() => canceled.TrySetResult(true)))
+                await Task.WhenAny(receive, canceled.Task).ConfigureAwait(false);
+
+            if (!receive.IsCompleted) throw new OperationCanceledException(ct);
+
+            _pendingReceive = null;
+            return await receive.ConfigureAwait(false);
+        }
+        finally
+        {
+            _receiveLock.Release();
+        }
+    }
+
+    private Task<UdpReceiveResult> StartReceive()
+    {
+        var receive = UdpClient.ReceiveAsync();
+        // Disposing the listener fails the receive, and nobody may be waiting for it anymore
+        _ = receive.ContinueWith(static t => t.Exception, CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        return receive;
+    }
+#endif
+
     public void Dispose()
     {
         UdpClient.Dispose();

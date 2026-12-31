@@ -57,11 +57,8 @@ public static class Utils
         return (double)(val & 0xFFFFFFFF) / OscTicksPerSecond;
     }
 
-    public static int AlignedStringLength(string val)
-    {
-        var len = val.Length + (4 - val.Length % 4);
-        if (len <= val.Length) len += 4;
-
-        return len;
-    }
+    /// <summary>
+    /// Bytes a string takes up in a packet: UTF-8 encoded, null terminated and padded to a multiple of 4.
+    /// </summary>
+    public static int AlignedStringLength(string val) => OscPacketUtils.GetStringByteSize(val);
 }

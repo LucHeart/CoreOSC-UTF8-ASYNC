@@ -12,13 +12,23 @@ public static class OscPacketUtils
 
     public static string GetAddress(ReadOnlySpan<byte> msg, out int index)
     {
-        index = msg.IndexOf(DividerChar);
-        if (index == -1) throw new Exception("Could not get address from data");
-        // Find the actual string length before null terminators
-        var slice = msg[..index];
-        var nullIndex = slice.IndexOf((byte)0);
-        var strLen = nullIndex == -1 ? slice.Length : nullIndex;
-        return Encoding.ASCII.GetString(slice[..strLen]);
+        // Messages without an address start with the type tags right away
+        if (!msg.IsEmpty && msg[0] == DividerChar)
+        {
+            index = 0;
+            return string.Empty;
+        }
+
+        // The address ends at its null terminator, not at the first comma, which can be part of the address
+        var strLen = msg.IndexOf((byte)0);
+        if (strLen == -1) throw new Exception("Could not get address from data");
+
+        index = (strLen / 4 + 1) * 4;
+        if (index >= msg.Length || msg[index] != DividerChar)
+            throw new Exception(
+                "Misaligned OSC Packet data. Address string is not padded correctly and does not align to 4 byte interval");
+
+        return Encoding.UTF8.GetString(msg[..strLen]);
     }
 
     public static ReadOnlySpan<char> GetTypes(ReadOnlySpan<byte> msg, int index)
