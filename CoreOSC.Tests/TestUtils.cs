@@ -6,7 +6,12 @@ namespace LucHeart.CoreOSC.Tests;
 
 public static class TestUtils
 {
+    // Both test projects can run at the same time
+#if TEST_NETSTANDARD_BUILD
+    private static int _port = 20000;
+#else
     private static int _port = 30000;
+#endif
     
     public static IPEndPoint GetNextEndpoint() => new(IPAddress.Loopback, Interlocked.Increment(ref _port));
 

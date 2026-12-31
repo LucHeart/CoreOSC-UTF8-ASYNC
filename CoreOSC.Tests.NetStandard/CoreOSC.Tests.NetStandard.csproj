@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Runs the tests of CoreOSC.Tests against the .NET Standard build of the library -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <GenerateProgramFile>false</GenerateProgramFile>
+    <AssemblyName>LucHeart.CoreOSC.Tests.NetStandard</AssemblyName>
+    <RootNamespace>LucHeart.CoreOSC.Tests</RootNamespace>
+    <Nullable>enable</Nullable>
+    <Company>LucHeart</Company>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <DefineConstants>$(DefineConstants);TEST_NETSTANDARD_BUILD</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\CoreOSC.Tests\*.cs" LinkBase="Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CoreOSC\CoreOSC.csproj" SetTargetFramework="TargetFramework=netstandard2.1" SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TUnit" Version="1.96.0" />
+  </ItemGroup>
+
+</Project>
