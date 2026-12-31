@@ -38,7 +38,23 @@ public class IntegrationTest
         await sender.SendAsync(msg1);
         
         var msgRevc = await listener.ReceiveMessageAsync(ct);
-        await Verify(msgRevc);
+        await TestUtils.AssertMessage(msgRevc, "/test/address",
+            23,
+            42.42f,
+            "hello world",
+            new byte[] { 2, 3, 4 },
+            -123456789123,
+            new TimeTag(17070289106396774400),
+            new TimeTag(17081792746802380800),
+            1234567.890,
+            new Symbol("wut wut"),
+            'x',
+            new RGBA(20, 40, 60, 255),
+            new Midi(3, 110, 55, 66),
+            true,
+            false,
+            null,
+            double.PositiveInfinity);
     }
 
     [Test, Timeout(5000)]
@@ -59,6 +75,9 @@ public class IntegrationTest
         await listener.ReceiveBundleAsync(ct);
         await listener.ReceiveBundleAsync(ct);
         var receivedMessage = await listener.ReceiveBundleAsync(ct);
-        await Verify(receivedMessage);
+        await Assert.That(receivedMessage.TimeTag).IsEqualTo(9484228971521376255);
+        await Assert.That(receivedMessage.Messages.Count).IsEqualTo(2);
+        await TestUtils.AssertMessage(receivedMessage.Messages[0], "/test/address1", 23, 42.42f, "hello world", new byte[] { 2, 3, 4 });
+        await TestUtils.AssertMessage(receivedMessage.Messages[1], "/test/address2", 34, 24.24f, "hello again", new byte[] { 5, 6, 7, 8, 9 });
     }
 }

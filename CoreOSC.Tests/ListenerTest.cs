@@ -48,7 +48,7 @@ public class ListenerTest
         var msg = new OscMessage("/test/", 23.42f);
         await sender.SendAsync(msg);
         var received = await listener.ReceiveMessageAsync();
-        await Verify(received);
+        await TestUtils.AssertMessage(received, "/test/", 23.42f);
     }
     
     /// <summary>
@@ -89,6 +89,6 @@ public class ListenerTest
         var msg = new OscMessage(address, argument);
         await sender.SendAsync(msg);
         var received = await listener.ReceiveMessageAsync();
-        await Verify(received);
+        await TestUtils.AssertMessage(received, address, argument);
     }
 }

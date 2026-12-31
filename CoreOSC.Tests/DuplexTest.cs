@@ -14,7 +14,7 @@ public class DuplexTest
         var msg = new OscMessage("/test/", 23.42f);
         await duplex.SendAsync(msg);
         var received = await duplex.ReceiveMessageAsync(ct);
-        await Verify(received);
+        await TestUtils.AssertMessage(received, "/test/", 23.42f);
     }
     
     /// <summary>
@@ -29,6 +29,6 @@ public class DuplexTest
         var msg = new OscMessage("/test/", "⚡");
         await duplex.SendAsync(msg);
         var received = await duplex.ReceiveMessageAsync(ct);
-        await Verify(received);
+        await TestUtils.AssertMessage(received, "/test/", "⚡");
     }
 }

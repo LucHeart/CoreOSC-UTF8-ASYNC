@@ -1,6 +1,0 @@
-﻿{
-  Address: /test/1,
-  Arguments: [
-    1.2345672324521E+42
-  ]
-}
