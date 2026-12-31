@@ -1,0 +1,2 @@
+# Verify only accepts snapshots with LF line endings
+*.verified.txt text eol=lf
